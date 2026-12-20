@@ -1,0 +1,33 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - compteur-data:/data
+    networks: [backnet]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  app:
+    build: .
+    image: monapp:2.0
+    environment:
+      - REDIS_HOST=redis
+    ports:
+      - "8080-8082:5000"
+    networks: [frontnet, backnet]
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  compteur-data: {}
+
+networks:
+  frontnet: {}
+  backnet: {}

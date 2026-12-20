@@ -6,6 +6,11 @@ services:
       - compteur-data:/data
     networks: [backnet]
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
 
   app:
     build: .
@@ -13,9 +18,11 @@ services:
     environment:
       - REDIS_HOST=redis
     ports:
-      - "8080:5000"
+      - "8080-8082:5000"
     networks: [frontnet, backnet]
-    depends_on: [redis]
+    depends_on:
+      redis:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
